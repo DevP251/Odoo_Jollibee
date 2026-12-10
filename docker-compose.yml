@@ -4,6 +4,7 @@ services:
     restart: always
     depends_on:
       - db
+      - mailpit
     ports:
       - "8069:8069"
     volumes:
@@ -20,6 +21,11 @@ services:
       - POSTGRES_USER=odoo
     volumes:
       - odoo-db-data:/var/lib/postgresql/data
+  mailpit:
+    image: axllent/mailpit
+    restart: always
+    ports:
+      - "8025:8025"
 
 volumes:
   odoo-web-data:
