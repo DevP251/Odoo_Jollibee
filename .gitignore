@@ -4,4 +4,12 @@ __pycache__/
 .DS_Store
 .vscode/
 .idea/
+*.zip*.zip
+*.log
+__pycache__/
+.env
 *.zip
+*.log
+__pycache__/
+.env
+docker-compose.yml.bak
