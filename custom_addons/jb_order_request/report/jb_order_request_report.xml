@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_jb_order_request" model="ir.actions.report">
+        <field name="name">Danh sách yêu cầu / phản ánh (PDF)</field>
+        <field name="model">jb.order.request</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">jb_order_request.report_jb_order_request</field>
+        <field name="report_file">jb_order_request.report_jb_order_request</field>
+        <field name="binding_model_id" ref="model_jb_order_request"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="report_jb_order_request">
+        <t t-call="web.html_container">
+            <t t-set="company" t-value="docs[:1].company_id or res_company"/>
+            <t t-call="web.basic_layout">
+                <div class="page">
+                    <table class="table table-borderless mb-2">
+                        <tr>
+                            <td style="width: 25%; vertical-align: middle;">
+                                <img t-if="company.logo" t-att-src="image_data_uri(company.logo)" alt="Logo" style="max-height: 70px; max-width: 160px;"/>
+                            </td>
+                            <td style="vertical-align: middle;">
+                                <strong t-out="company.name" style="font-size: 1.2em;"/><br/>
+                                <span t-out="company.partner_id" t-options="{'widget': 'contact', 'fields': ['address', 'phone'], 'no_marker': True}"/>
+                            </td>
+                        </tr>
+                    </table>
+                    <hr/>
+                    <h2 class="text-center">DANH SÁCH YÊU CẦU / PHẢN ÁNH GẮN ĐƠN HÀNG</h2>
+                    <p class="text-center">Ngày in: <span t-out="time.strftime('%d/%m/%Y')"/></p>
+                    <table class="table table-sm table-bordered">
+                        <thead>
+                            <tr>
+                                <th class="text-center">STT</th>
+                                <th>Mã</th>
+                                <th>Loại yêu cầu</th>
+                                <th>Khách hàng</th>
+                                <th>Đơn hàng</th>
+                                <th>Người phụ trách</th>
+                                <th>Trạng thái</th>
+                                <th class="text-end">Giá trị đơn</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <t t-foreach="docs" t-as="r">
+                                <tr>
+                                    <td class="text-center"><span t-out="r_index + 1"/></td>
+                                    <td><span t-field="r.name"/></td>
+                                    <td><span t-field="r.request_type"/></td>
+                                    <td><span t-field="r.partner_id"/></td>
+                                    <td><span t-field="r.sale_order_id"/></td>
+                                    <td><span t-field="r.user_id"/></td>
+                                    <td><span t-field="r.state"/></td>
+                                    <td class="text-end"><span t-field="r.order_amount"/></td>
+                                </tr>
+                            </t>
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <td colspan="7" class="text-end"><strong>Tổng cộng (<span t-out="len(docs)"/> yêu cầu)</strong></td>
+                                <td class="text-end">
+                                    <strong><span t-out="sum(docs.mapped('order_amount'))" t-options="{'widget': 'monetary', 'display_currency': company.currency_id}"/></strong>
+                                </td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </t>
+        </t>
+    </template>
+</odoo>

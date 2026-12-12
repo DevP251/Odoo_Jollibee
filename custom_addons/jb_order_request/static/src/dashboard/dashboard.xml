@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="jb_order_request.Dashboard">
+        <div class="jb_dashboard o_action">
+            <div class="jb_dash_header">
+                <h2 class="jb_dash_title">Dashboard yêu cầu và phản ánh đơn hàng online</h2>
+                <div class="jb_dash_filters">
+                    <label>Thời gian tiếp nhận
+                        <select class="form-select jb_period" t-on-change="onPeriodChange">
+                            <t t-foreach="periods" t-as="p" t-key="p[0]">
+                                <option t-att-value="p[0]" t-att-selected="state.period === p[0]"><t t-esc="p[1]"/></option>
+                            </t>
+                        </select>
+                    </label>
+                    <t t-if="state.period === 'custom'">
+                        <label>Từ ngày
+                            <input type="date" class="form-control jb_date_from" t-att-value="state.dateFrom" t-on-change="(ev) => this.onDateChange('dateFrom', ev)"/>
+                        </label>
+                        <label>Đến ngày
+                            <input type="date" class="form-control jb_date_to" t-att-value="state.dateTo" t-on-change="(ev) => this.onDateChange('dateTo', ev)"/>
+                        </label>
+                    </t>
+                    <label>Sales team
+                        <select class="form-select jb_team" t-on-change="onTeamChange">
+                            <option value="">Tất cả team</option>
+                            <t t-foreach="state.data.teams" t-as="team" t-key="team.id">
+                                <option t-att-value="team.id" t-att-selected="isTeamSelected(team.id)"><t t-esc="team.name"/></option>
+                            </t>
+                        </select>
+                    </label>
+                </div>
+            </div>
+
+            <div class="jb_dash_kpis">
+                <t t-foreach="kpiCards" t-as="card" t-key="card.key">
+                    <div class="jb_kpi" t-att-data-kpi="card.key">
+                        <div class="jb_kpi_label"><t t-esc="card.label"/></div>
+                        <div class="jb_kpi_value"><t t-esc="card.value"/></div>
+                        <div class="jb_kpi_sub"><t t-esc="card.sub or ' '"/></div>
+                        <div class="jb_kpi_goal"><t t-esc="card.goal"/></div>
+                    </div>
+                </t>
+            </div>
+
+            <div class="jb_dash_charts">
+                <div class="jb_chart_box"><h4>Số yêu cầu theo loại</h4><div class="jb_canvas"><canvas t-ref="chartType"/></div></div>
+                <div class="jb_chart_box"><h4>Số yêu cầu theo tháng</h4><div class="jb_canvas"><canvas t-ref="chartMonth"/></div></div>
+                <div class="jb_chart_box"><h4>Sales team theo trạng thái xử lý</h4><div class="jb_canvas"><canvas t-ref="chartTeam"/></div></div>
+                <div class="jb_chart_box"><h4>Giờ xử lý trung bình theo người phụ trách</h4><div class="jb_canvas"><canvas t-ref="chartHours"/></div></div>
+            </div>
+        </div>
+    </t>
+</templates>
