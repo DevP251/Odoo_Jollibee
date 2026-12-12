@@ -1,50 +1,72 @@
-# Bàn giao phần khiếu nại đơn hàng WordPress → Odoo
+# Chức năng khiếu nại đơn hàng Jollibee
 
-Tài liệu này mô tả phần đã làm để nhóm tích hợp với `jb_order_request` (module yêu cầu/phản ánh và dashboard). Mã nguồn được đưa lên GitHub để cùng sửa; **chưa cài `jollibee_order_complaint` lên EC2**. Hiện hai module lưu dữ liệu ở hai model khác nhau, nên dashboard `jb_order_request` không tự đếm khiếu nại từ module này.
+Tài liệu này mô tả mã nguồn phần khiếu nại đã làm: plugin WordPress, workflow n8n, rule Odoo và custom addon. Luồng đã chạy thử trên Docker local; chưa cài phần khiếu nại lên EC2.
 
-## 1. Thành phần và trách nhiệm
+## 1. Khách gửi khiếu nại trên WordPress
 
-| Thành phần | Mã nguồn | Việc làm |
-| --- | --- | --- |
-| Plugin WordPress | `wp_plugins/jollibee-complaints/` | Hiện form khiếu nại trong trang chi tiết đơn WooCommerce. Chỉ khách đã đăng nhập và là chủ đơn đang `processing` hoặc `completed` mới thấy/gửi được form. Khách chọn đúng dòng sản phẩm, loại vấn đề và nhập mô tả. Plugin kiểm tra lại quyền, nonce, trạng thái đơn và dòng hàng ở server trước khi gửi JSON tới n8n. |
-| Workflow n8n | `automation/n8n_complaint_workflow.template.json` | Nhận POST từ plugin tại `/webhook/complaint`, chuyển JSON body sang webhook Odoo. URL Odoo trong template là placeholder, không chứa secret thật. Đây là workflow khiếu nại mới, độc lập với workflow đồng bộ đơn hiện có. |
-| Automation Odoo | `automation/odoo_complaint_webhook.py` | Execute Code trên model `sale.order`, trigger `On webhook`. Tìm đúng đơn bằng `client_order_ref = WC-<Woo order id>`, kiểm tra email/SKU, bỏ qua `request_id` đã xử lý, tạo khiếu nại và đặt hoạt động gọi khách cho lỗi thiếu/sai món. |
-| Addon Odoo khiếu nại | `custom_addons/jollibee_order_complaint/` | Model `jollibee.order.complaint`, liên kết tới `sale.order` và `sale.order.line`; có người phụ trách, nguồn tiếp nhận, trạng thái, kết quả xử lý, Kanban theo trạng thái và form nhập tay cho nhân viên. |
-| Module nhóm đã merge | `custom_addons/jb_order_request/` | Model `jb.order.request` cho nhiều loại yêu cầu/phản ánh, nút trên đơn bán/cơ hội, PDF và dashboard KPI. Hiện chưa nhận dữ liệu từ luồng khiếu nại WordPress ở trên. |
+Plugin: `wp_plugins/jollibee-complaints/` (gói cài đặt: `dist/jollibee-complaints-0.1.1.zip`).
 
-## 2. Mã đơn và luồng dữ liệu
+- Form xuất hiện trong trang **My Account → Orders → View** của WooCommerce khi khách đã đăng nhập, chính là chủ đơn, và đơn ở trạng thái `processing` hoặc `completed`.
+- Khách chọn **một món trong đơn**, loại vấn đề (`missing`, `wrong`, `quality`, `delivery`, `other`) và nhập nội dung khiếu nại. Form có CSS riêng, hai ô chọn thẳng hàng trên màn hình rộng và xếp một cột trên màn hình hẹp.
+- Khi gửi, plugin kiểm tra lại chủ đơn, nonce, trạng thái đơn, dòng sản phẩm, loại vấn đề và nội dung ở phía server. Khách không thể gửi form cho đơn của người khác chỉ bằng cách sửa URL hoặc dữ liệu POST.
+- Plugin gửi JSON từ server WordPress đến URL n8n được cấu hình tại **Settings → Jollibee Complaints**. Plugin không lưu tài khoản hay mật khẩu Odoo.
+- Sau khi n8n trả HTTP thành công, trang đơn hiển thị thông báo đã gửi; nếu gửi lỗi, hiển thị thông báo thử lại.
 
-Workflow WooCommerce → Odoo **đang chạy trên EC2** đã tạo đơn Odoo với `client_order_ref = 'WC-' + str(payload['id'])`. Odoo vẫn cấp mã đơn bán bình thường, ví dụ `S00014`; `WC-37` chỉ là tham chiếu tới đơn WooCommerce `#37`. Phần khiếu nại dựa vào tham chiếu này, không tạo thêm đơn bán hay thay đổi mã `S`.
+Payload gồm: `request_id` (UUID chống trùng), `order_id` (ID đơn WooCommerce), `order_number`, `billing_email`, `order_item_id`, `sku`, `issue_type`, `description`.
+
+## 2. n8n chuyển yêu cầu sang Odoo
+
+Mẫu workflow: `automation/n8n_complaint_workflow.template.json`.
 
 ```text
-Khách đăng nhập WP → mở đơn Woo #37 → chọn món và gửi khiếu nại
-  → plugin kiểm tra quyền sở hữu đơn và POST JSON tới n8n
-  → n8n chuyển JSON tới Odoo On webhook
-  → Odoo tìm sale.order có client_order_ref = WC-37 (ví dụ S00014)
-  → đối chiếu email khách và SKU với chính đơn S00014
-  → tạo ticket gắn sale.order + sale.order.line; chống trùng bằng request_id
-  → nếu thiếu/sai món, lên lịch hoạt động Call cho người phụ trách
+WordPress plugin → POST /webhook/complaint trên n8n
+                 → HTTP Request gửi JSON body tới Odoo On webhook
 ```
 
-Payload do plugin gửi: `request_id` (UUID), `order_id` (ID đơn Woo), `order_number`, `billing_email`, `order_item_id`, `sku`, `issue_type` (`missing`, `wrong`, `quality`, `delivery`, `other`) và `description`. Plugin không giữ tài khoản hay mật khẩu Odoo. SKU phải giống nhau giữa WooCommerce và Odoo. Đơn Odoo cần đồng bộ xong trước khi gửi khiếu nại.
+Template chứa `REPLACE_WITH_ODOO_WEBHOOK_URL` để thay bằng URL của rule Odoo khi cấu hình. Workflow này xử lý **khiếu nại**; luồng đồng bộ **đơn hàng WooCommerce → Odoo** là luồng khác và cần tạo đơn Odoo trước khi khiếu nại được xử lý.
 
-## 3. Chỗ trùng với module báo cáo và cách tích hợp
+## 3. Odoo xác định đúng đơn, khách và món
 
-`jollibee.order.complaint` và `jb.order.request` đều là bản ghi tiếp nhận/phản ánh, nhưng **không dùng chung bảng**. Nếu cài và vận hành cả hai như hiện tại, ticket WordPress chỉ xuất hiện trong app Customer Care, còn KPI/PDF của `jb_order_request` không tính ticket đó. Hai addon không trùng tên model hoặc file, nhưng trùng nghiệp vụ.
+Mã Execute Code: `automation/odoo_complaint_webhook.py`. Rule dùng model `sale.order`, trigger **On webhook** và Target Record:
 
-Hướng nhóm nên thống nhất trước khi cài production: dùng **một model chính `jb.order.request`** cho cả phản ánh nhân viên nhập và khiếu nại từ WordPress. Có thể giữ plugin WordPress và n8n như hiện tại; đổi phần nhận ở Odoo để tạo `jb.order.request` với `request_type='complaint'`, `sale_order_id` là đơn tìm qua `client_order_ref`, `partner_id` từ đơn, `description` từ khách. Để không mất chức năng đã thử local, cần bổ sung hoặc xử lý tương đương các dữ liệu: dòng sản phẩm bị phản ánh (`sale.order.line`), loại lỗi chi tiết, nguồn `website`, `external_request_id` duy nhất để chống gửi trùng; đồng thời giữ kiểm tra email/SKU và lịch Call cho lỗi thiếu/sai món. Khi đó dashboard/PDF của nhóm đọc chung một nguồn dữ liệu.
+```python
+model.search([('client_order_ref', '=', 'WC-' + str(payload.get('order_id')))], limit=1)
+```
 
-**Chưa thay đổi module `jb_order_request` trong commit bàn giao này.** Không cài riêng `jollibee_order_complaint` lên EC2 trước khi nhóm chốt cách hợp nhất dữ liệu, để tránh hai nơi xử lý khiếu nại song song.
+Luồng đồng bộ đơn WooCommerce → Odoo trên EC2 đã tạo đơn với `client_order_ref = 'WC-' + str(payload['id'])`. Vì vậy đơn Woo `#37` có thể được ghép với đơn Odoo mang mã `S…` thông qua tham chiếu `WC-37`; mã đơn `S` không bị đổi.
 
-## 4. Kiểm thử đã làm và giới hạn
+Sau khi tìm đơn, rule kiểm tra email thanh toán khớp email khách của đơn Odoo và SKU nằm trong một dòng của chính đơn đó. Rule kiểm tra `request_id` trước khi tạo để lần gửi lại cùng ID không tạo ticket trùng. Nếu không khớp dữ liệu, rule từ chối thay vì ghép sang đơn khác.
 
-- Luồng WordPress → n8n → Odoo đã chạy đầu cuối trên Docker local tách biệt EC2: ticket được gắn đơn/dòng hàng; thử gửi lại cùng `request_id` không tạo bản ghi trùng; email không khớp bị từ chối.
-- Form WordPress và Kanban Odoo đã chỉnh giao diện trên local. Addon hiện có ba trạng thái `New`, `In progress`, `Resolved`; kết quả xử lý là bắt buộc khi chuyển sang `Resolved`.
-- Chưa kiểm thử phần khiếu nại trên EC2, chưa xác nhận `jb_order_request` đã được cài trên database EC2. Commit GitHub không đồng nghĩa với cài addon vào Odoo.
+## 4. Custom addon Odoo lưu và xử lý ticket
 
-## 5. File triển khai
+Addon: `custom_addons/jollibee_order_complaint/`; model mới: `jollibee.order.complaint`. Addon tạo bảng dữ liệu riêng cho ticket, không tạo thêm `sale.order` và không đổi mã đơn Odoo.
 
-- Mã nguồn plugin: `wp_plugins/jollibee-complaints/`; ZIP cài qua WordPress Admin: `dist/jollibee-complaints-0.1.1.zip`.
-- Addon Odoo: `custom_addons/jollibee_order_complaint/`.
-- Rule Odoo: `automation/odoo_complaint_webhook.py` (mã tham khảo để chuyển sang model thống nhất).
-- Workflow n8n: `automation/n8n_complaint_workflow.template.json`; thay `REPLACE_WITH_ODOO_WEBHOOK_URL` bằng URL thật khi triển khai và giữ URL đó kín.
+Mỗi ticket lưu: tên, đơn bán Odoo (`order_id`), khách (`partner_id` lấy từ đơn), dòng sản phẩm bị phản ánh (`order_line_id`), loại vấn đề, nội dung, người phụ trách, nguồn tiếp nhận (`website` hoặc nhập tay), thời điểm tiếp nhận, trạng thái, kết quả xử lý và `external_request_id`. `external_request_id` có ràng buộc duy nhất để chống tạo trùng.
+
+- Nhân viên có thể nhập ticket trực tiếp trong app **Customer Care → Order Complaints**.
+- Kanban hiển thị ba cột **New**, **In progress**, **Resolved**, kể cả cột trống. Có thể chuyển sang bảng và mở form chi tiết. Thẻ Resolved làm nổi bật kết quả xử lý.
+- Nút **Start processing** chuyển ticket từ New sang In progress. Nút **Resolve** chuyển sang Resolved; phải nhập kết quả xử lý trước khi đóng ticket.
+- Ticket có chatter và hoạt động Odoo. Với khiếu nại thiếu món hoặc sai món từ WordPress, rule lên lịch hoạt động **Call** cho người phụ trách vào ngày hôm sau.
+- Dòng sản phẩm trên ticket phải thuộc đúng đơn bán đã chọn. Khóa ngoại tới đơn và dòng sản phẩm dùng `ON DELETE RESTRICT`: không tự xóa ticket nếu ai đó xóa đơn đã liên kết.
+
+## 5. Luồng đầy đủ
+
+```text
+Khách đặt đơn Woo #37
+  → luồng đồng bộ đơn tạo Odoo sale.order S… với Customer Reference = WC-37
+Khách mở đúng đơn #37 trên WP và gửi khiếu nại về một món
+  → plugin WP kiểm tra quyền sở hữu đơn và gửi JSON tới n8n
+  → n8n chuyển JSON tới Odoo On webhook
+  → rule tìm đơn qua WC-37, kiểm tra email và SKU
+  → addon tạo ticket gắn đúng đơn S… và dòng sản phẩm
+  → nhân viên xử lý ticket trong Customer Care
+```
+
+Điều kiện để khiếu nại được tạo: đơn Woo đã đồng bộ thành đơn Odoo, `client_order_ref` đúng dạng `WC-<ID>`, email khách và SKU trùng giữa hai hệ thống. Plugin WordPress chỉ hiện form cho đơn `processing` hoặc `completed`.
+
+## 6. Kiểm thử và phạm vi hiện tại
+
+- Đã chạy đầu cuối WordPress → n8n → Odoo trên Docker local tách biệt EC2; ticket tạo được và liên kết đơn/dòng sản phẩm.
+- Gửi lại cùng `request_id` không tạo ticket thứ hai. Email không khớp bị từ chối. Khách khác không thấy form của đơn không thuộc mình.
+- Đã kiểm tra cú pháp PHP, manifest/XML Odoo, JSON workflow và nội dung ZIP plugin.
+- Chưa cài hoặc kiểm thử phần khiếu nại này trên EC2. Code trên GitHub chỉ là mã nguồn; cần cài addon, plugin và cấu hình webhook ở môi trường EC2 trước khi dùng.
