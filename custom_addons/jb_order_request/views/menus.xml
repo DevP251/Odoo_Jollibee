@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_jb_request_root" name="Yêu cầu đơn hàng" parent="crm.crm_menu_root" sequence="25"/>
+    <menuitem id="menu_jb_request_list" name="Danh sách yêu cầu" parent="menu_jb_request_root" action="action_jb_order_request" sequence="1"/>
+
+    <menuitem id="menu_jb_dashboard" name="Dashboard tổng hợp" parent="menu_jb_request_root" action="action_jb_dashboard" sequence="5"/>
+
+    <menuitem id="menu_jb_request_reports" name="Chi tiết từng KPI" parent="menu_jb_request_root" sequence="10"/>
+    <menuitem id="menu_jb_kpi_type" name="KPI 1 - Theo loại" parent="menu_jb_request_reports" action="action_jb_kpi_type" sequence="1"/>
+    <menuitem id="menu_jb_kpi_month" name="KPI 2 - Theo tháng" parent="menu_jb_request_reports" action="action_jb_kpi_month" sequence="2"/>
+    <menuitem id="menu_jb_kpi_hours" name="KPI 3 - Giờ xử lý TB" parent="menu_jb_request_reports" action="action_jb_kpi_hours" sequence="3"/>
+    <menuitem id="menu_jb_kpi_notified" name="KPI 4 - Tỷ lệ đã thông báo" parent="menu_jb_request_reports" action="action_jb_kpi_notified" sequence="4"/>
+    <menuitem id="menu_jb_kpi_pivot" name="KPI 5 - Team x trạng thái" parent="menu_jb_request_reports" action="action_jb_kpi_pivot" sequence="5"/>
+</odoo>

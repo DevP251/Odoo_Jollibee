@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_jb_order_request_graph" model="ir.ui.view">
+        <field name="name">jb.order.request.graph</field>
+        <field name="model">jb.order.request</field>
+        <field name="arch" type="xml">
+            <graph string="Yêu cầu / phản ánh" type="bar" sample="1">
+                <field name="request_type"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="view_jb_order_request_pivot" model="ir.ui.view">
+        <field name="name">jb.order.request.pivot</field>
+        <field name="model">jb.order.request</field>
+        <field name="arch" type="xml">
+            <pivot string="Yêu cầu / phản ánh" sample="1">
+                <field name="team_id" type="row"/>
+                <field name="state" type="col"/>
+                <field name="order_amount" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <!-- KPI 1: số yêu cầu theo loại (tròn, tỷ trọng) -->
+    <record id="action_jb_kpi_type" model="ir.actions.act_window">
+        <field name="name">KPI 1 - Số yêu cầu theo loại</field>
+        <field name="res_model">jb.order.request</field>
+        <field name="view_mode">graph,pivot,tree</field>
+        <field name="search_view_id" ref="view_jb_order_request_search"/>
+        <field name="context">{'graph_mode': 'pie', 'graph_groupbys': ['request_type']}</field>
+    </record>
+
+    <!-- KPI 2: số yêu cầu theo tháng (đường, xu hướng) -->
+    <record id="action_jb_kpi_month" model="ir.actions.act_window">
+        <field name="name">KPI 2 - Số yêu cầu theo tháng</field>
+        <field name="res_model">jb.order.request</field>
+        <field name="view_mode">graph,pivot,tree</field>
+        <field name="search_view_id" ref="view_jb_order_request_search"/>
+        <field name="context">{'graph_mode': 'line', 'graph_groupbys': ['date_received:month']}</field>
+    </record>
+
+    <!-- KPI 3: số giờ xử lý trung bình theo người phụ trách (cột) -->
+    <record id="action_jb_kpi_hours" model="ir.actions.act_window">
+        <field name="name">KPI 3 - Giờ xử lý trung bình</field>
+        <field name="res_model">jb.order.request</field>
+        <field name="view_mode">graph,pivot,tree</field>
+        <field name="domain">[('state', 'in', ('resolved', 'notified'))]</field>
+        <field name="search_view_id" ref="view_jb_order_request_search"/>
+        <field name="context">{'graph_mode': 'bar', 'graph_measure': 'resolve_hours', 'graph_groupbys': ['user_id']}</field>
+    </record>
+
+    <!-- KPI 4: tỷ lệ yêu cầu đã thông báo khách theo sales team (cột) -->
+    <record id="action_jb_kpi_notified" model="ir.actions.act_window">
+        <field name="name">KPI 4 - Tỷ lệ đã thông báo khách (%)</field>
+        <field name="res_model">jb.order.request</field>
+        <field name="view_mode">graph,pivot,tree</field>
+        <field name="domain">[('state', '!=', 'cancel')]</field>
+        <field name="search_view_id" ref="view_jb_order_request_search"/>
+        <field name="context">{'graph_mode': 'bar', 'graph_measure': 'notified_pct', 'graph_groupbys': ['team_id']}</field>
+    </record>
+
+    <!-- KPI 5: bảng chéo sales team x trạng thái -->
+    <record id="action_jb_kpi_pivot" model="ir.actions.act_window">
+        <field name="name">KPI 5 - Sales team x trạng thái</field>
+        <field name="res_model">jb.order.request</field>
+        <field name="view_mode">pivot,graph,tree</field>
+        <field name="search_view_id" ref="view_jb_order_request_search"/>
+    </record>
+</odoo>

@@ -1,0 +1,52 @@
+.jb_dashboard {
+    padding: 16px 24px;
+    overflow: auto;
+    height: 100%;
+    background: #f7f7f9;
+
+    .jb_dash_header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 16px;
+    }
+    .jb_dash_title { margin: 0; font-size: 1.4rem; color: #714b67; }
+    .jb_dash_filters {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        label { display: flex; flex-direction: column; font-size: 0.8rem; color: #555; gap: 2px; }
+    }
+    .jb_dash_kpis {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 12px;
+        margin-bottom: 16px;
+    }
+    .jb_kpi {
+        background: #fff;
+        border-radius: 8px;
+        padding: 12px 14px;
+        border-top: 4px solid #714b67;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+        .jb_kpi_label { font-size: 0.8rem; color: #555; min-height: 2.4em; }
+        .jb_kpi_value { font-size: 1.9rem; font-weight: 600; color: #222; line-height: 1.2; }
+        .jb_kpi_sub { font-size: 0.75rem; color: #888; min-height: 1.1em; }
+        .jb_kpi_goal { font-size: 0.7rem; color: #017e84; margin-top: 6px; }
+    }
+    .jb_dash_charts {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+    .jb_chart_box {
+        background: #fff;
+        border-radius: 8px;
+        padding: 12px 14px;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+        h4 { font-size: 0.95rem; margin: 0 0 8px; color: #333; }
+        .jb_canvas { position: relative; height: 260px; }
+    }
+}

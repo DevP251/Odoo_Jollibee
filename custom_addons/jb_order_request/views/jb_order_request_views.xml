@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- LIST -->
+    <record id="view_jb_order_request_tree" model="ir.ui.view">
+        <field name="name">jb.order.request.tree</field>
+        <field name="model">jb.order.request</field>
+        <field name="arch" type="xml">
+            <tree string="Yêu cầu / phản ánh" decoration-danger="priority == '2' and state in ('new', 'processing')" decoration-muted="state == 'cancel'">
+                <field name="name"/>
+                <field name="request_type"/>
+                <field name="partner_id"/>
+                <field name="sale_order_id" optional="show"/>
+                <field name="user_id" widget="many2one_avatar_user"/>
+                <field name="team_id" optional="hide"/>
+                <field name="date_received"/>
+                <field name="priority" optional="hide"/>
+                <field name="order_amount" sum="Tổng giá trị đơn" optional="show"/>
+                <field name="currency_id" column_invisible="True"/>
+                <field name="state" widget="badge" decoration-success="state in ('resolved', 'notified')" decoration-info="state == 'processing'" decoration-muted="state == 'cancel'"/>
+            </tree>
+        </field>
+    </record>
+
+    <!-- FORM -->
+    <record id="view_jb_order_request_form" model="ir.ui.view">
+        <field name="name">jb.order.request.form</field>
+        <field name="model">jb.order.request</field>
+        <field name="arch" type="xml">
+            <form string="Yêu cầu / phản ánh">
+                <header>
+                    <button name="action_start" string="Bắt đầu xử lý" type="object" class="oe_highlight" invisible="state != 'new'"/>
+                    <button name="action_resolve" string="Đã giải quyết" type="object" class="oe_highlight" invisible="state not in ('new', 'processing')"/>
+                    <button name="action_notify" string="Đã thông báo khách" type="object" class="oe_highlight" invisible="state != 'resolved'"/>
+                    <button name="action_cancel" string="Hủy" type="object" invisible="state not in ('new', 'processing')"/>
+                    <button name="action_reset" string="Đặt lại Mới" type="object" invisible="state not in ('cancel', 'resolved', 'notified')"/>
+                    <field name="state" widget="statusbar" statusbar_visible="new,processing,resolved,notified"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group string="Khách hàng và đơn hàng">
+                            <field name="sale_order_id"/>
+                            <field name="partner_id"/>
+                            <field name="lead_id"/>
+                            <field name="team_id"/>
+                            <field name="order_amount"/>
+                        </group>
+                        <group string="Tiếp nhận">
+                            <field name="request_type"/>
+                            <field name="priority" widget="priority"/>
+                            <field name="user_id"/>
+                            <field name="date_received"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="currency_id" invisible="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Nội dung khách đề nghị" name="description">
+                            <field name="description" placeholder="Khách muốn đổi giờ nhận món sang 18:30..."/>
+                        </page>
+                        <page string="Kết quả xử lý" name="resolution">
+                            <field name="resolution" placeholder="Cửa hàng đáp ứng được giờ 18:30, khách đồng ý..."/>
+                            <group>
+                                <group>
+                                    <field name="date_resolved"/>
+                                    <field name="resolve_hours"/>
+                                </group>
+                                <group>
+                                    <field name="date_notified"/>
+                                </group>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+                <div class="oe_chatter">
+                    <field name="message_follower_ids"/>
+                    <field name="activity_ids"/>
+                    <field name="message_ids"/>
+                </div>
+            </form>
+        </field>
+    </record>
+
+    <!-- SEARCH -->
+    <record id="view_jb_order_request_search" model="ir.ui.view">
+        <field name="name">jb.order.request.search</field>
+        <field name="model">jb.order.request</field>
+        <field name="arch" type="xml">
+            <search string="Tìm yêu cầu / phản ánh">
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="sale_order_id"/>
+                <field name="user_id"/>
+                <field name="team_id"/>
+                <filter name="my_requests" string="Của tôi" domain="[('user_id', '=', uid)]"/>
+                <filter name="open" string="Chưa giải quyết" domain="[('state', 'in', ('new', 'processing'))]"/>
+                <filter name="waiting_notify" string="Chờ thông báo khách" domain="[('state', '=', 'resolved')]"/>
+                <filter name="done" string="Đã thông báo khách" domain="[('state', '=', 'notified')]"/>
+                <separator/>
+                <filter name="type_change" string="Yêu cầu thay đổi" domain="[('request_type', 'in', ('change_time', 'change_item'))]"/>
+                <filter name="type_complaint" string="Phản ánh" domain="[('request_type', '=', 'complaint')]"/>
+                <separator/>
+                <filter name="filter_date" string="Ngày tiếp nhận" date="date_received"/>
+                <group expand="0" string="Nhóm theo">
+                    <filter name="group_type" string="Loại yêu cầu" context="{'group_by': 'request_type'}"/>
+                    <filter name="group_state" string="Trạng thái" context="{'group_by': 'state'}"/>
+                    <filter name="group_user" string="Người phụ trách" context="{'group_by': 'user_id'}"/>
+                    <filter name="group_team" string="Sales team" context="{'group_by': 'team_id'}"/>
+                    <filter name="group_month" string="Tháng tiếp nhận" context="{'group_by': 'date_received:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- ACTION chính -->
+    <record id="action_jb_order_request" model="ir.actions.act_window">
+        <field name="name">Yêu cầu / phản ánh</field>
+        <field name="res_model">jb.order.request</field>
+        <field name="view_mode">tree,form,pivot,graph</field>
+        <field name="search_view_id" ref="view_jb_order_request_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Chưa có yêu cầu nào</p>
+            <p>Ghi nhận yêu cầu thay đổi hoặc phản ánh của khách, giao người phụ trách và theo dõi đến khi khách nhận được kết quả.</p>
+        </field>
+    </record>
+</odoo>
