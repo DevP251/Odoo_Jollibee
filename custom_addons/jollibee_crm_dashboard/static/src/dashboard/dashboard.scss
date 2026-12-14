@@ -1,10 +1,10 @@
-.jc_dashboard {
+.jd_dashboard {
     padding: 16px 24px;
     overflow: auto;
     height: 100%;
     background: #f7f7f9;
 
-    .jc_dash_header {
+    .jd_dash_header {
         display: flex;
         flex-wrap: wrap;
         align-items: flex-end;
@@ -12,41 +12,53 @@
         gap: 12px;
         margin-bottom: 16px;
     }
-    .jc_dash_title { margin: 0; font-size: 1.4rem; color: #714b67; }
-    .jc_dash_filters {
+    .jd_dash_title { margin: 0; font-size: 1.4rem; color: #714b67; }
+    .jd_dash_filters {
         display: flex;
         flex-wrap: wrap;
         gap: 12px;
         label { display: flex; flex-direction: column; font-size: 0.8rem; color: #555; gap: 2px; }
     }
-    .jc_dash_kpis {
+    .jd_dash_kpis {
         display: grid;
         grid-template-columns: repeat(5, minmax(0, 1fr));
         gap: 12px;
         margin-bottom: 16px;
     }
-    .jc_kpi {
+    .jd_kpi {
         background: #fff;
         border-radius: 8px;
         padding: 12px 14px;
         border-top: 4px solid #714b67;
         box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-        .jc_kpi_label { font-size: 0.8rem; color: #555; min-height: 2.4em; }
-        .jc_kpi_value { font-size: 1.9rem; font-weight: 600; color: #222; line-height: 1.2; }
-        .jc_kpi_sub { font-size: 0.75rem; color: #888; min-height: 1.1em; }
-        .jc_kpi_goal { font-size: 0.7rem; color: #017e84; margin-top: 6px; }
+        .jd_kpi_label { font-size: 0.8rem; color: #555; min-height: 2.4em; }
+        .jd_kpi_value { font-size: 1.9rem; font-weight: 600; color: #222; line-height: 1.2; }
+        .jd_kpi_sub { font-size: 0.75rem; color: #888; min-height: 1.1em; }
+        .jd_kpi_goal { font-size: 0.7rem; color: #017e84; margin-top: 6px; }
     }
-    .jc_dash_charts {
+    .jd_dash_charts {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 12px;
     }
-    .jc_chart_box {
+    .jd_chart_box {
         background: #fff;
         border-radius: 8px;
         padding: 12px 14px;
         box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
         h4 { font-size: 0.95rem; margin: 0 0 8px; color: #333; }
-        .jc_canvas { position: relative; height: 260px; }
+        .jd_canvas { position: relative; height: 260px; }
     }
+}
+
+.jd_dashboard {
+    .jd_hint { color: #6c757d; font-size: 0.85rem; margin-bottom: 8px; }
+    .jd_clickable { cursor: pointer; transition: box-shadow 0.15s; &:hover { box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18); } }
+    .jd_print { align-self: flex-end; }
+}
+
+// Odoo's own .o_action rule sets overflow: hidden; make the dashboard scrollable.
+html .o_web_client > .o_action_manager > .o_action.jd_dashboard {
+    overflow-y: auto;
+    padding-bottom: 32px;
 }

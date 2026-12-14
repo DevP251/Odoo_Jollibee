@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="jollibee_crm_dashboard.Dashboard">
+        <div class="jd_dashboard o_action">
+            <div class="jd_dash_header">
+                <h2 class="jd_dash_title">Dashboard báo cáo CRM</h2>
+                <div class="jd_dash_filters">
+                    <button class="btn btn-primary jd_print" t-on-click="printPdf"><i class="fa fa-print"/> In PDF</button>
+                    <label>Ngày tạo
+                        <select class="form-select jd_period" t-on-change="onPeriodChange">
+                            <t t-foreach="periods" t-as="p" t-key="p[0]">
+                                <option t-att-value="p[0]" t-att-selected="state.period === p[0]"><t t-esc="p[1]"/></option>
+                            </t>
+                        </select>
+                    </label>
+                    <t t-if="state.period === 'custom'">
+                        <label>Từ ngày
+                            <input type="date" class="form-control jd_date_from" t-att-value="state.dateFrom" t-on-change="(ev) => this.onDateChange('dateFrom', ev)"/>
+                        </label>
+                        <label>Đến ngày
+                            <input type="date" class="form-control jd_date_to" t-att-value="state.dateTo" t-on-change="(ev) => this.onDateChange('dateTo', ev)"/>
+                        </label>
+                    </t>
+                    <label>Sales team
+                        <select class="form-select jd_team" t-on-change="onTeamChange">
+                            <option value="">Tất cả team</option>
+                            <t t-foreach="state.data.teams" t-as="team" t-key="team.id">
+                                <option t-att-value="team.id" t-att-selected="isTeamSelected(team.id)"><t t-esc="team.name"/></option>
+                            </t>
+                        </select>
+                    </label>
+                </div>
+            </div>
+
+            <div class="jd_hint">Bấm vào thẻ KPI hoặc cột/lát biểu đồ để xem danh sách bản ghi tương ứng.</div>
+            <div class="jd_dash_kpis">
+                <t t-foreach="kpiCards" t-as="card" t-key="card.key">
+                    <div class="jd_kpi jd_clickable" t-att-data-kpi="card.key" t-on-click="() => this.openList(card.label, card.ids)">
+                        <div class="jd_kpi_label"><t t-esc="card.label"/></div>
+                        <div class="jd_kpi_value"><t t-esc="card.value"/></div>
+                        <div class="jd_kpi_sub"><t t-esc="card.sub or ' '"/></div>
+                        <div class="jd_kpi_goal"><t t-esc="card.goal"/></div>
+                    </div>
+                </t>
+            </div>
+
+            <div class="jd_dash_charts">
+                <div class="jd_chart_box"><h4>Phễu bán hàng theo giai đoạn</h4><div class="jd_canvas"><canvas t-ref="chartFunnel"/></div></div>
+                <div class="jd_chart_box"><h4>Lead mới theo tháng</h4><div class="jd_canvas"><canvas t-ref="chartMonth"/></div></div>
+                <div class="jd_chart_box"><h4>Kết quả theo Sales team</h4><div class="jd_canvas"><canvas t-ref="chartTeam"/></div></div>
+                <div class="jd_chart_box"><h4>Lý do thất bại</h4><div class="jd_canvas"><canvas t-ref="chartLost"/></div></div>
+                <div class="jd_chart_box"><h4>Nguồn lead</h4><div class="jd_canvas"><canvas t-ref="chartSource"/></div></div>
+            </div>
+        </div>
+    </t>
+</templates>
