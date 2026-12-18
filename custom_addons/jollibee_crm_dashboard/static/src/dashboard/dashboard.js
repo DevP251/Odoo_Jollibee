@@ -1,8 +1,9 @@
 /** @odoo-module **/
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
+import { useSetupAction } from "@web/webclient/actions/action_hook";
 import { loadBundle } from "@web/core/assets";
-import { Component, onMounted, onWillStart, onWillUnmount, useRef, useState } from "@odoo/owl";
+import { Component, onWillStart, onWillUnmount, useEffect, useRef, useState } from "@odoo/owl";
 
 const PERIODS = [
     ["all", "Tất cả"],
@@ -14,6 +15,12 @@ const PERIODS = [
 ];
 const COLORS = ["#714b67", "#017e84", "#e0a100", "#d9534f", "#5b8def", "#8a8a8a"];
 const STATE_COLORS = ["#5b8def", "#2e9e5b", "#d9534f"];
+// Phản ánh: New, In progress, Resolved
+const COMPLAINT_STATE_COLORS = ["#8a8a8a", "#5b8def", "#2e9e5b"];
+const TABS = {
+    crm: { label: "Lead / Cơ hội", model: "crm.lead", dateLabel: "Ngày tạo", report: "report_jd_lead" },
+    complaint: { label: "Phản ánh đơn hàng", model: "jollibee.order.complaint", dateLabel: "Ngày tiếp nhận", report: "report_jd_complaint" },
+};
 const money = (v) => `${Number(v || 0).toLocaleString("vi-VN")} ₫`;
 
 function fmt(d) {
@@ -49,13 +56,23 @@ export class JdCrmDashboard extends Component {
         this.action = useService("action");
         this.notification = useService("notification");
         this.periods = PERIODS;
+        this.tabs = TABS;
+        this.loadSeq = 0;
         this.state = useState({
+            tab: "crm",
             period: "all",
             dateFrom: "",
             dateTo: "",
             teamId: "",
             data: null,
             loading: true,
+            ...this.props.state, // tab và bộ lọc đã chọn trước khi drill-down
+        });
+        useSetupAction({
+            getLocalState: () => {
+                const { tab, period, dateFrom, dateTo, teamId } = this.state;
+                return { tab, period, dateFrom, dateTo, teamId };
+            },
         });
         this.refs = {
             funnel: useRef("chartFunnel"),
@@ -63,13 +80,18 @@ export class JdCrmDashboard extends Component {
             team: useRef("chartTeam"),
             lost: useRef("chartLost"),
             source: useRef("chartSource"),
+            issue: useRef("chartIssue"),
+            complaintMonth: useRef("chartComplaintMonth"),
+            complaintTeam: useRef("chartComplaintTeam"),
+            hours: useRef("chartHours"),
         };
         this.charts = {};
         onWillStart(async () => {
             await loadBundle("web.chartjs_lib");
             await this.load();
         });
-        onMounted(() => this.drawCharts());
+        // vẽ lại sau khi DOM của tab đang chọn đã có canvas
+        useEffect(() => this.drawCharts(), () => [this.state.data]);
         onWillUnmount(() => this.destroyCharts());
     }
 
@@ -79,6 +101,16 @@ export class JdCrmDashboard extends Component {
 
     get kpiCards() {
         const k = this.state.data.kpis;
+        if (this.state.tab === "complaint") {
+            const follow = "Mục tiêu 3 – Theo dõi đến khi có kết quả";
+            return [
+                { key: "total", ids: k.total_ids, label: "Tổng phản ánh", value: k.total, goal: follow },
+                { key: "item", ids: k.item_ids, label: "Phản ánh xác định rõ món bị lỗi", value: `${k.item_pct}%`, sub: k.item_sub, goal: "Mục tiêu 1 – Tiếp nhận đúng nhu cầu" },
+                { key: "resolved", ids: k.resolved_ids, label: "Tỷ lệ đã giải quyết", value: `${k.resolved_pct}%`, sub: k.resolved_sub, goal: follow },
+                { key: "hours", ids: k.hours_ids, label: "Giờ xử lý trung bình", value: `${k.avg_hours} giờ`, sub: k.hours_sub, goal: follow },
+                { key: "open", ids: k.open_ids, label: "Đang tồn đọng (mới + đang xử lý)", value: k.open_count, goal: follow },
+            ];
+        }
         return [
             { key: "total", ids: k.total_ids, label: "Lead / cơ hội mới", value: k.total, sub: k.total_sub, goal: "Mục tiêu 1 – Tiếp nhận đúng nhu cầu" },
             { key: "conv", ids: k.closed_ids, label: "Tỷ lệ chốt thành công", value: `${k.conv_pct}%`, sub: k.conv_sub, goal: "Mục tiêu 1 – Tiếp nhận đúng nhu cầu" },
@@ -96,7 +128,7 @@ export class JdCrmDashboard extends Component {
         this.action.doAction({
             type: "ir.actions.act_window",
             name: title,
-            res_model: "crm.lead",
+            res_model: TABS[this.state.tab].model,
             views: [[false, "list"], [false, "form"]],
             domain: [["id", "in", ids]],
             context: { active_test: false },
@@ -109,13 +141,15 @@ export class JdCrmDashboard extends Component {
             this.notification.add("Không có bản ghi nào để in.", { type: "warning" });
             return;
         }
+        const { model, report } = TABS[this.state.tab];
+        const name = `jollibee_crm_dashboard.${report}`;
         this.action.doAction({
             type: "ir.actions.report",
             report_type: "qweb-pdf",
-            report_name: "jollibee_crm_dashboard.report_jd_lead",
-            report_file: "jollibee_crm_dashboard.report_jd_lead",
-            model: "crm.lead",
-            context: { active_ids: ids, active_model: "crm.lead" },
+            report_name: name,
+            report_file: name,
+            model,
+            context: { active_ids: ids, active_model: model },
         });
     }
 
@@ -145,30 +179,35 @@ export class JdCrmDashboard extends Component {
         return [from, to, this.state.teamId ? parseInt(this.state.teamId) : false];
     }
 
-    async load() {
+    async load(tab = this.state.tab) {
+        const seq = ++this.loadSeq;
         this.state.loading = true;
-        this.state.data = await this.orm.call("crm.lead", "get_dashboard_data", this.filterArgs);
-        this.state.loading = false;
+        const data = await this.orm.call(TABS[tab].model, "get_dashboard_data", this.filterArgs);
+        if (seq !== this.loadSeq) {
+            return; // đã có yêu cầu mới hơn
+        }
+        // đổi tab và số liệu cùng lúc để giao diện không đọc nhầm số liệu tab cũ
+        this.destroyCharts();
+        Object.assign(this.state, { tab, data, loading: false });
     }
 
-    async onFilterChange() {
-        await this.load();
-        this.drawCharts();
+    onTabChange(tab) {
+        this.load(tab);
     }
 
     onPeriodChange(ev) {
         this.state.period = ev.target.value;
-        this.onFilterChange();
+        this.load();
     }
 
     onTeamChange(ev) {
         this.state.teamId = ev.target.value;
-        this.onFilterChange();
+        this.load();
     }
 
     onDateChange(field, ev) {
         this.state[field] = ev.target.value;
-        this.onFilterChange();
+        this.load();
     }
 
     destroyCharts() {
@@ -187,11 +226,19 @@ export class JdCrmDashboard extends Component {
 
     drawCharts() {
         const d = this.state.data;
-        if (!d || !this.refs.funnel.el) {
+        if (!d) {
             return;
         }
         this.destroyCharts();
         const common = { responsive: true, maintainAspectRatio: false };
+        if (this.state.tab === "complaint") {
+            this.drawComplaintCharts(d, common);
+        } else {
+            this.drawCrmCharts(d, common);
+        }
+    }
+
+    drawCrmCharts(d, common) {
         this._make("funnel", {
             type: "bar",
             data: {
@@ -254,6 +301,65 @@ export class JdCrmDashboard extends Component {
                 datasets: [{ data: d.sources.map((r) => r.value), backgroundColor: COLORS }],
             },
             options: { ...common, ...this.chartEvents((di, i) => [`Nguồn: ${d.sources[i].label}`, d.sources[i].ids]), plugins: { legend: { position: "bottom" } } },
+        });
+    }
+
+    drawComplaintCharts(d, common) {
+        const count = { beginAtZero: true, ticks: { precision: 0 } };
+        this._make("issue", {
+            type: "doughnut",
+            data: {
+                labels: d.by_issue.map((r) => r.label),
+                datasets: [{ data: d.by_issue.map((r) => r.value), backgroundColor: COLORS }],
+            },
+            options: { ...common, ...this.chartEvents((di, i) => [`Loại lỗi: ${d.by_issue[i].label}`, d.by_issue[i].ids]), plugins: { legend: { position: "bottom" } } },
+        });
+        this._make("complaintMonth", {
+            type: "bar",
+            data: {
+                labels: d.by_month.map((r) => r.label),
+                datasets: [{ label: "Số phản ánh", data: d.by_month.map((r) => r.value), backgroundColor: COLORS[0] }],
+            },
+            options: {
+                ...common,
+                ...this.chartEvents((di, i) => [`Tiếp nhận trong tháng ${d.by_month[i].label}`, d.by_month[i].ids]),
+                plugins: { legend: { display: false } },
+                scales: { y: count },
+            },
+        });
+        this._make("complaintTeam", {
+            type: "bar",
+            data: {
+                labels: d.team_state.teams.map((t) => t.label),
+                datasets: d.team_state.states.map((s, i) => ({
+                    label: s.label,
+                    data: d.team_state.teams.map((t) => t.counts[i]),
+                    backgroundColor: COMPLAINT_STATE_COLORS[i],
+                })),
+            },
+            options: {
+                ...common,
+                ...this.chartEvents((di, i) => [
+                    `${d.team_state.teams[i].label} – ${d.team_state.states[di].label}`,
+                    d.team_state.teams[i].ids[di],
+                ]),
+                plugins: { legend: { position: "bottom" } },
+                scales: { x: { stacked: true }, y: { stacked: true, ...count } },
+            },
+        });
+        this._make("hours", {
+            type: "bar",
+            data: {
+                labels: d.hours_by_user.map((r) => r.label),
+                datasets: [{ label: "Giờ", data: d.hours_by_user.map((r) => r.value), backgroundColor: COLORS[1] }],
+            },
+            options: {
+                ...common,
+                ...this.chartEvents((di, i) => [`Đã giải quyết bởi ${d.hours_by_user[i].label}`, d.hours_by_user[i].ids]),
+                indexAxis: "y",
+                plugins: { legend: { display: false } },
+                scales: { x: { beginAtZero: true } },
+            },
         });
     }
 }

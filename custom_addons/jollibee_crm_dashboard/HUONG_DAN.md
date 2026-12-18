@@ -1,11 +1,10 @@
 # Jollibee CRM Dashboard (Module báo cáo – B8)
 
-Odoo 17 Community. Dashboard và mẫu in PDF tổng hợp số liệu **Lead / Cơ hội** của CRM
-(không phải dữ liệu phản ánh khách hàng).
+Odoo 17 Community. Dashboard và mẫu in PDF tổng hợp số liệu **Lead / Cơ hội** của CRM và **Phản ánh đơn hàng** (2 tab).
 
 ## 1. Cài đặt
 1. Chép thư mục `jollibee_crm_dashboard` vào `custom_addons/` rồi restart Odoo.
-2. Bật chế độ nhà phát triển > Apps > Update Apps List > cài **Jollibee CRM Dashboard** (chỉ phụ thuộc `crm`).
+2. Bật chế độ nhà phát triển > Apps > Update Apps List > cài **Jollibee CRM Dashboard** (phụ thuộc `crm`, `sale_management`, `jollibee_order_complaint`; module phản ánh phải có trong `custom_addons/`). Nếu đã cài bản cũ thì bấm **Upgrade**.
 3. Menu: **CRM > Reporting > Dashboard báo cáo**.
 4. Mẫu in: CRM > Pipeline (dạng danh sách) > chọn bản ghi > **Print > Báo cáo Lead / Cơ hội (PDF)**.
 
@@ -13,7 +12,7 @@ Odoo 17 Community. Dashboard và mẫu in PDF tổng hợp số liệu **Lead / 
 | Yêu cầu | Cách làm |
 |---|---|
 | Mẫu in PDF | QWeb report (`report/crm_lead_report.xml`), có logo công ty, bảng dữ liệu, dòng tổng |
-| Dashboard | Client action OWL + Chart.js (`static/src/dashboard/`), số liệu từ `crm.lead` |
+| Dashboard | Client action OWL + Chart.js (`static/src/dashboard/`), số liệu từ `crm.lead` và `jollibee.order.complaint` |
 
 ## 3. Quy ước tính
 - **Thành công (Won):** giai đoạn được tick "Is Won Stage" **hoặc** xác suất = 100%.
@@ -35,6 +34,20 @@ Bấm vào thẻ KPI: Lead/cơ hội mới = tất cả bản ghi trong kỳ; T�
 Biểu đồ: phễu theo giai đoạn, lead mới theo tháng, kết quả theo Sales team (đang xử lý / thành công / thất bại),
 lý do thất bại, nguồn lead.
 
+### Tab "Phản ánh đơn hàng"
+| KPI | Công thức | Mục tiêu B1 |
+|---|---|---|
+| Tổng phản ánh | Số phản ánh tiếp nhận trong kỳ | 3 – Theo dõi đến khi có kết quả |
+| Phản ánh xác định rõ món bị lỗi | Có "Affected item" / tổng phản ánh × 100 | 1 – Tiếp nhận đúng nhu cầu |
+| Tỷ lệ đã giải quyết | Resolved / tổng phản ánh × 100 | 3 |
+| Giờ xử lý trung bình | Trung bình (`resolved_at` - `submitted_at`), chỉ phản ánh Resolved | 3 |
+| Đang tồn đọng | Số phản ánh New hoặc In progress | 3 |
+
+Biểu đồ: theo loại lỗi, theo tháng, Sales team theo trạng thái, giờ xử lý theo người phụ trách.
+Bộ lọc thời gian dùng **ngày tiếp nhận** (`submitted_at`); Sales team lấy từ đơn bán.
+Phản ánh đã Resolved trước khi cài module lấy tạm ngày sửa gần nhất làm `resolved_at`, nên giờ xử lý của dữ liệu cũ chỉ là ước tính.
+In PDF: nút **In PDF** trên tab này, hoặc Customer Care > Order Complaints > chọn dòng > Print > "Danh sách phản ánh đơn hàng (PDF)".
+
 > Cột "Mục tiêu B1" ghi theo 3 mục tiêu trong case study; cần đối chiếu lại khi nhóm hoàn thiện bảng pain-point B1.
 
 ## 5. Hướng dẫn sử dụng (1 trang)
@@ -53,4 +66,4 @@ lý do thất bại, nguồn lead.
   khi xác suất = 100%, nhưng nên tick đúng để các báo cáo chuẩn của Odoo cũng đúng.
 - Lead đã lưu trữ không phải do Lost cũng được tính là thất bại.
 - Nút In PDF truyền danh sách id qua đường dẫn, nên nên lọc trước nếu có vài trăm bản ghi trở lên.
-- Module tính trực tiếp từ dữ liệu, không lưu thêm trường nào trong `crm.lead`.
+- Module tính trực tiếp từ dữ liệu, không lưu thêm trường nào trong `crm.lead`; có thêm `team_id`, `resolved_at`, `resolve_hours` vào phản ánh.
