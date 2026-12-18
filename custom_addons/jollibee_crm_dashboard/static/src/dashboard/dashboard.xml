@@ -6,7 +6,7 @@
                 <h2 class="jd_dash_title">Dashboard báo cáo CRM</h2>
                 <div class="jd_dash_filters">
                     <button class="btn btn-primary jd_print" t-on-click="printPdf"><i class="fa fa-print"/> In PDF</button>
-                    <label>Ngày tạo
+                    <label><t t-esc="tabs[state.tab].dateLabel"/>
                         <select class="form-select jd_period" t-on-change="onPeriodChange">
                             <t t-foreach="periods" t-as="p" t-key="p[0]">
                                 <option t-att-value="p[0]" t-att-selected="state.period === p[0]"><t t-esc="p[1]"/></option>
@@ -32,6 +32,16 @@
                 </div>
             </div>
 
+            <ul class="nav nav-tabs jd_tabs">
+                <t t-foreach="Object.entries(tabs)" t-as="tab" t-key="tab[0]">
+                    <li class="nav-item">
+                        <button type="button" t-attf-class="nav-link {{ state.tab === tab[0] ? 'active' : '' }}" t-att-data-tab="tab[0]" t-on-click="() => this.onTabChange(tab[0])">
+                            <t t-esc="tab[1].label"/>
+                        </button>
+                    </li>
+                </t>
+            </ul>
+
             <div class="jd_hint">Bấm vào thẻ KPI hoặc cột/lát biểu đồ để xem danh sách bản ghi tương ứng.</div>
             <div class="jd_dash_kpis">
                 <t t-foreach="kpiCards" t-as="card" t-key="card.key">
@@ -44,13 +54,23 @@
                 </t>
             </div>
 
-            <div class="jd_dash_charts">
-                <div class="jd_chart_box"><h4>Phễu bán hàng theo giai đoạn</h4><div class="jd_canvas"><canvas t-ref="chartFunnel"/></div></div>
-                <div class="jd_chart_box"><h4>Lead mới theo tháng</h4><div class="jd_canvas"><canvas t-ref="chartMonth"/></div></div>
-                <div class="jd_chart_box"><h4>Kết quả theo Sales team</h4><div class="jd_canvas"><canvas t-ref="chartTeam"/></div></div>
-                <div class="jd_chart_box"><h4>Lý do thất bại</h4><div class="jd_canvas"><canvas t-ref="chartLost"/></div></div>
-                <div class="jd_chart_box"><h4>Nguồn lead</h4><div class="jd_canvas"><canvas t-ref="chartSource"/></div></div>
-            </div>
+            <t t-if="state.tab === 'crm'">
+                <div class="jd_dash_charts">
+                    <div class="jd_chart_box"><h4>Phễu bán hàng theo giai đoạn</h4><div class="jd_canvas"><canvas t-ref="chartFunnel"/></div></div>
+                    <div class="jd_chart_box"><h4>Lead mới theo tháng</h4><div class="jd_canvas"><canvas t-ref="chartMonth"/></div></div>
+                    <div class="jd_chart_box"><h4>Kết quả theo Sales team</h4><div class="jd_canvas"><canvas t-ref="chartTeam"/></div></div>
+                    <div class="jd_chart_box"><h4>Lý do thất bại</h4><div class="jd_canvas"><canvas t-ref="chartLost"/></div></div>
+                    <div class="jd_chart_box"><h4>Nguồn lead</h4><div class="jd_canvas"><canvas t-ref="chartSource"/></div></div>
+                </div>
+            </t>
+            <t t-else="">
+                <div class="jd_dash_charts">
+                    <div class="jd_chart_box"><h4>Số phản ánh theo loại lỗi</h4><div class="jd_canvas"><canvas t-ref="chartIssue"/></div></div>
+                    <div class="jd_chart_box"><h4>Số phản ánh theo tháng</h4><div class="jd_canvas"><canvas t-ref="chartComplaintMonth"/></div></div>
+                    <div class="jd_chart_box"><h4>Sales team theo trạng thái xử lý</h4><div class="jd_canvas"><canvas t-ref="chartComplaintTeam"/></div></div>
+                    <div class="jd_chart_box"><h4>Giờ xử lý trung bình theo người phụ trách</h4><div class="jd_canvas"><canvas t-ref="chartHours"/></div></div>
+                </div>
+            </t>
         </div>
     </t>
 </templates>

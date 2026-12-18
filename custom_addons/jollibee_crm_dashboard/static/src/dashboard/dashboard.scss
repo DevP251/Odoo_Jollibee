@@ -19,6 +19,9 @@
         gap: 12px;
         label { display: flex; flex-direction: column; font-size: 0.8rem; color: #555; gap: 2px; }
     }
+    .jd_tabs {
+        margin-bottom: 12px;
+    }
     .jd_dash_kpis {
         display: grid;
         grid-template-columns: repeat(5, minmax(0, 1fr));
