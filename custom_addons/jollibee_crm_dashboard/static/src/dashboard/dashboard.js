@@ -101,26 +101,31 @@ export class JdCrmDashboard extends Component {
 
     get kpiCards() {
         const k = this.state.data.kpis;
+        const pctText = (v) => (v === null || v === undefined ? "–" : `${v}%`);
+        const extra = "Bổ trợ – không thuộc P1–P6";
         if (this.state.tab === "complaint") {
-            const follow = "Mục tiêu 3 – Theo dõi đến khi có kết quả";
             return [
-                { key: "total", ids: k.total_ids, label: "Tổng phản ánh", value: k.total, goal: follow },
-                { key: "item", ids: k.item_ids, label: "Phản ánh xác định rõ món bị lỗi", value: `${k.item_pct}%`, sub: k.item_sub, goal: "Mục tiêu 1 – Tiếp nhận đúng nhu cầu" },
-                { key: "resolved", ids: k.resolved_ids, label: "Tỷ lệ đã giải quyết", value: `${k.resolved_pct}%`, sub: k.resolved_sub, goal: follow },
-                { key: "hours", ids: k.hours_ids, label: "Giờ xử lý trung bình", value: `${k.avg_hours} giờ`, sub: k.hours_sub, goal: follow },
-                { key: "open", ids: k.open_ids, label: "Đang tồn đọng (mới + đang xử lý)", value: k.open_count, goal: follow },
+                { key: "p2", ids: k.p2_ids, label: "Hồ sơ giải quyết đầy đủ thông tin", value: pctText(k.p2_pct), sub: k.p2_sub, goal: "P2 · mục tiêu 100%" },
+                { key: "total", ids: k.total_ids, label: "Tổng phản ánh", value: k.total, goal: "Bổ trợ P2 – quy mô hồ sơ" },
+                { key: "item", ids: k.item_ids, label: "Phản ánh xác định rõ món bị lỗi", value: `${k.item_pct}%`, sub: k.item_sub, goal: "Bổ trợ P2 – gắn phản ánh với đơn và món" },
+                { key: "resolved", ids: k.resolved_ids, label: "Tỷ lệ đã giải quyết", value: `${k.resolved_pct}%`, sub: k.resolved_sub, goal: "Bổ trợ P2 – tiến độ xử lý" },
+                { key: "hours", ids: k.hours_ids, label: "Giờ xử lý trung bình", value: `${k.avg_hours} giờ`, sub: k.hours_sub, goal: "Bổ trợ P2 – tốc độ xử lý" },
+                { key: "open", ids: k.open_ids, label: "Đang tồn đọng (mới + đang xử lý)", value: k.open_count, goal: "Bổ trợ P2 – hồ sơ chưa xử lý xong" },
             ];
         }
         return [
-            { key: "total", ids: k.total_ids, label: "Lead / cơ hội mới", value: k.total, sub: k.total_sub, goal: "Mục tiêu 1 – Tiếp nhận đúng nhu cầu" },
-            { key: "conv", ids: k.closed_ids, label: "Tỷ lệ chốt thành công", value: `${k.conv_pct}%`, sub: k.conv_sub, goal: "Mục tiêu 1 – Tiếp nhận đúng nhu cầu" },
-            { key: "complete", ids: k.complete_ids, label: "Cơ hội đủ thông tin", value: `${k.complete_pct}%`, sub: k.complete_sub, goal: "Mục tiêu 2 – Bàn giao đủ thông tin" },
-            { key: "revenue", ids: k.won_ids, label: "Doanh thu đã chốt", value: money(k.won_revenue), sub: `Pipeline đang mở: ${money(k.pipeline_revenue)}`, goal: "Mục tiêu 3 – Theo dõi đến khi có kết quả" },
-            { key: "follow", ids: k.follow_ids, label: "Cơ hội đang mở có hoạt động theo dõi", value: `${k.follow_pct}%`, sub: k.follow_sub, goal: "Mục tiêu 3 – Theo dõi đến khi có kết quả" },
+            { key: "p6", ids: k.complete_ids, label: "Cơ hội đủ thông tin", value: `${k.complete_pct}%`, sub: k.complete_sub, goal: "P6 · mục tiêu 100%" },
+            { key: "p5a", ids: k.follow_ids, label: "Cơ hội đang mở có hoạt động theo dõi", value: `${k.follow_pct}%`, sub: k.follow_sub, goal: "P5 (1) · mục tiêu ≥ 80%" },
+            { key: "p5b", ids: k.p5b_ids, label: "Cơ hội Lost có quản lý theo dõi", value: pctText(k.p5b_pct), sub: k.p5b_sub, goal: "P5 (2) · mục tiêu 100%" },
+            { key: "p4", ids: k.p4_ids, label: "Lost đủ 7 ngày có lịch liên hệ lại", value: pctText(k.p4_pct), sub: k.p4_sub, goal: "P4 · mục tiêu 100%" },
+            { key: "p1", ids: k.p1_ids, model: "sale.order", label: "Đơn bán liên kết đúng khách và cơ hội", value: pctText(k.p1_pct), sub: k.p1_sub, goal: "P1 · mục tiêu 100%" },
+            { key: "total", ids: k.total_ids, label: "Lead / cơ hội mới", value: k.total, sub: k.total_sub, goal: extra },
+            { key: "conv", ids: k.closed_ids, label: "Tỷ lệ chốt thành công", value: `${k.conv_pct}%`, sub: k.conv_sub, goal: extra },
+            { key: "revenue", ids: k.won_ids, label: "Doanh thu đã chốt", value: money(k.won_revenue), sub: `Pipeline đang mở: ${money(k.pipeline_revenue)}`, goal: extra },
         ];
     }
 
-    openList(title, ids) {
+    openList(title, ids, model) {
         if (!ids || !ids.length) {
             this.notification.add("Không có bản ghi nào để hiển thị.", { type: "warning" });
             return;
@@ -128,7 +133,7 @@ export class JdCrmDashboard extends Component {
         this.action.doAction({
             type: "ir.actions.act_window",
             name: title,
-            res_model: TABS[this.state.tab].model,
+            res_model: model || TABS[this.state.tab].model,
             views: [[false, "list"], [false, "form"]],
             domain: [["id", "in", ids]],
             context: { active_test: false },

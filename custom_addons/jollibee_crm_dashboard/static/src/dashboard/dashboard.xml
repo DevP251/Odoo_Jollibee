@@ -45,7 +45,7 @@
             <div class="jd_hint">Bấm vào thẻ KPI hoặc cột/lát biểu đồ để xem danh sách bản ghi tương ứng.</div>
             <div class="jd_dash_kpis">
                 <t t-foreach="kpiCards" t-as="card" t-key="card.key">
-                    <div class="jd_kpi jd_clickable" t-att-data-kpi="card.key" t-on-click="() => this.openList(card.label, card.ids)">
+                    <div class="jd_kpi jd_clickable" t-att-data-kpi="card.key" t-on-click="() => this.openList(card.label, card.ids, card.model)">
                         <div class="jd_kpi_label"><t t-esc="card.label"/></div>
                         <div class="jd_kpi_value"><t t-esc="card.value"/></div>
                         <div class="jd_kpi_sub"><t t-esc="card.sub or ' '"/></div>

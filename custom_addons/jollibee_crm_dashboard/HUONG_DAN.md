@@ -4,7 +4,7 @@ Odoo 17 Community. Dashboard và mẫu in PDF tổng hợp số liệu **Lead / 
 
 ## 1. Cài đặt
 1. Chép thư mục `jollibee_crm_dashboard` vào `custom_addons/` rồi restart Odoo.
-2. Bật chế độ nhà phát triển > Apps > Update Apps List > cài **Jollibee CRM Dashboard** (phụ thuộc `crm`, `sale_management`, `jollibee_order_complaint`; module phản ánh phải có trong `custom_addons/`). Nếu đã cài bản cũ thì bấm **Upgrade**.
+2. Bật chế độ nhà phát triển > Apps > Update Apps List > cài **Jollibee CRM Dashboard** (phụ thuộc `crm`, `sale_crm`, `sale_management`, `jollibee_order_complaint`; module phản ánh phải có trong `custom_addons/`). Nếu đã cài bản cũ thì bấm **Upgrade**.
 3. Menu: **CRM > Reporting > Dashboard báo cáo**.
 4. Mẫu in: CRM > Pipeline (dạng danh sách) > chọn bản ghi > **Print > Báo cáo Lead / Cơ hội (PDF)**.
 
@@ -20,41 +20,47 @@ Odoo 17 Community. Dashboard và mẫu in PDF tổng hợp số liệu **Lead / 
 - **Đang mở:** còn lại.
 - Bộ lọc thời gian dựa trên **ngày tạo** (theo múi giờ của người dùng); bộ lọc Sales team theo `team_id`.
 
-## 4. KPI: công thức và mục tiêu B1
-| KPI | Công thức | Mục tiêu B1 |
+## 4. KPI: công thức và pain point ở B1
+Mỗi KPI gắn với pain point P1–P6 trong Bảng 3 của B1. KPI không đo pain point nào ghi là "Bổ trợ".
+
+**Tab Lead / Cơ hội**
+| KPI | Công thức | Pain point B1 (mục tiêu) |
 |---|---|---|
-| Lead / cơ hội mới | Số bản ghi tạo trong kỳ (Lead + Opportunity) | 1 – Tiếp nhận đúng nhu cầu |
-| Tỷ lệ chốt thành công | Won / (Won + Lost) × 100 | 1 – Tiếp nhận đúng nhu cầu |
-| Cơ hội đủ thông tin | Cơ hội có khách hàng + (SĐT hoặc email) + doanh thu dự kiến > 0 / tổng cơ hội × 100 | 2 – Bàn giao đủ thông tin |
-| Doanh thu đã chốt | Tổng doanh thu dự kiến của Won (kèm pipeline đang mở) | 3 – Theo dõi đến khi có kết quả |
-| Cơ hội đang mở có hoạt động theo dõi | Bản ghi đang mở có Activity / tổng bản ghi đang mở × 100 (kèm số quá hạn) | 3 – Theo dõi đến khi có kết quả |
+| Cơ hội đủ thông tin | Cơ hội có khách hàng + (SĐT hoặc email) + doanh thu dự kiến > 0 / tổng cơ hội × 100 | P6 (100%) |
+| Cơ hội đang mở có hoạt động theo dõi | Bản ghi đang mở có Activity / tổng bản ghi đang mở × 100 (kèm số quá hạn) | P5 (1) (≥ 80%) |
+| Cơ hội Lost có quản lý theo dõi | Lost có người dùng thuộc nhóm Sales Administrator trong danh sách theo dõi / tổng Lost × 100 | P5 (2) (100%) |
+| Lost đủ 7 ngày có lịch liên hệ lại | Lost có ngày đóng cách nay ≥ 7 ngày và có Activity đang chờ hoặc đã hoàn thành sau ngày đóng / tổng Lost đủ 7 ngày × 100 | P4 (100%) |
+| Đơn bán liên kết đúng khách và cơ hội | Đơn đã xác nhận có cơ hội, khách trên đơn trùng khách của cơ hội (so theo công ty mẹ) / tổng đơn đã xác nhận × 100 | P1 (100%) |
+| Lead / cơ hội mới | Số bản ghi tạo trong kỳ (Lead + Opportunity) | Bổ trợ |
+| Tỷ lệ chốt thành công | Won / (Won + Lost) × 100 | Bổ trợ |
+| Doanh thu đã chốt | Tổng doanh thu dự kiến của Won (kèm pipeline đang mở) | Bổ trợ |
 
-Bấm vào thẻ KPI: Lead/cơ hội mới = tất cả bản ghi trong kỳ; Tỷ lệ chốt = Won + Lost; Cơ hội đủ thông tin = các cơ hội đủ thông tin; Doanh thu đã chốt = Won; Hoạt động theo dõi = bản ghi đang mở có Activity.
-
-Biểu đồ: phễu theo giai đoạn, lead mới theo tháng, kết quả theo Sales team (đang xử lý / thành công / thất bại),
-lý do thất bại, nguồn lead.
-
-### Tab "Phản ánh đơn hàng"
-| KPI | Công thức | Mục tiêu B1 |
+**Tab Phản ánh đơn hàng**
+| KPI | Công thức | Pain point B1 (mục tiêu) |
 |---|---|---|
-| Tổng phản ánh | Số phản ánh tiếp nhận trong kỳ | 3 – Theo dõi đến khi có kết quả |
-| Phản ánh xác định rõ món bị lỗi | Có "Affected item" / tổng phản ánh × 100 | 1 – Tiếp nhận đúng nhu cầu |
-| Tỷ lệ đã giải quyết | Resolved / tổng phản ánh × 100 | 3 |
-| Giờ xử lý trung bình | Trung bình (`resolved_at` - `submitted_at`), chỉ phản ánh Resolved | 3 |
-| Đang tồn đọng | Số phản ánh New hoặc In progress | 3 |
+| Hồ sơ giải quyết đầy đủ thông tin | Phản ánh Resolved có đơn bán, nội dung và kết quả xử lý (không để trống) / tổng Resolved × 100 | P2 (100%) |
+| Tổng phản ánh | Số phản ánh tiếp nhận trong kỳ | Bổ trợ P2 |
+| Phản ánh xác định rõ món bị lỗi | Có "Affected item" / tổng phản ánh × 100 | Bổ trợ P2 |
+| Tỷ lệ đã giải quyết | Resolved / tổng phản ánh × 100 | Bổ trợ P2 |
+| Giờ xử lý trung bình | Trung bình (`resolved_at` - `submitted_at`), chỉ phản ánh Resolved | Bổ trợ P2 |
+| Đang tồn đọng | Số phản ánh New hoặc In progress | Bổ trợ P2 |
 
-Biểu đồ: theo loại lỗi, theo tháng, Sales team theo trạng thái, giờ xử lý theo người phụ trách.
-Bộ lọc thời gian dùng **ngày tiếp nhận** (`submitted_at`); Sales team lấy từ đơn bán.
-Phản ánh đã Resolved trước khi cài module lấy tạm ngày sửa gần nhất làm `resolved_at`, nên giờ xử lý của dữ liệu cũ chỉ là ước tính.
-In PDF: nút **In PDF** trên tab này, hoặc Customer Care > Order Complaints > chọn dòng > Print > "Danh sách phản ánh đơn hàng (PDF)".
+Chưa có KPI cho **P3** (đơn giao thành công có ý kiến khách): Odoo của nhóm chưa lưu trạng thái giao hàng và ý kiến khách theo từng đơn.
 
-> Cột "Mục tiêu B1" ghi theo 3 mục tiêu trong case study; cần đối chiếu lại khi nhóm hoàn thiện bảng pain-point B1.
+Ghi chú tính toán:
+- Bấm vào thẻ KPI sẽ mở danh sách **toàn bộ bản ghi trong phạm vi** của KPI đó (mẫu số), ví dụ thẻ P1 mở các đơn đã xác nhận. Thẻ P1 mở danh sách đơn bán, các thẻ còn lại mở danh sách của tab đang chọn.
+- Nếu phạm vi lọc không có bản ghi nào (mẫu số = 0) thì thẻ hiện "–" thay vì 0%.
+- P1 lọc theo ngày đặt hàng (`date_order`) và Sales team của đơn. P4 và P5 (2) chỉ lọc theo ngày tạo và Sales team của cơ hội.
+- P4: độ trễ 7 ngày là hằng số `LOST_FOLLOWUP_DAYS` trong `models/crm_lead.py`, giữ khớp với rule [B10].
+- P5 (2): "quản lý" là người dùng thuộc nhóm Sales Administrator (rule [A7] Lost thêm Administrator).
+
+Biểu đồ tab Lead: phễu theo giai đoạn, lead mới theo tháng, kết quả theo Sales team, lý do thất bại, nguồn lead.
 
 ## 5. Hướng dẫn sử dụng (1 trang)
 1. Vào **CRM > Reporting > Dashboard báo cáo**.
 2. Chọn **Ngày tạo**: Tất cả / Tháng này / 30 ngày gần đây / Quý này / Năm nay / Tùy chọn (chọn Từ ngày, Đến ngày).
 3. Chọn **Sales team** để xem riêng từng team (để "Tất cả team" để xem toàn bộ).
-4. Đọc 5 thẻ KPI phía trên; dòng nhỏ màu xanh dưới mỗi thẻ là mục tiêu B1 tương ứng.
+4. Đọc các thẻ KPI phía trên; dòng nhỏ màu xanh dưới mỗi thẻ cho biết pain point ở B1 mà thẻ đo và mục tiêu.
 5. Rê chuột lên biểu đồ để xem số liệu chi tiết.
 6. **Kiểm tra số liệu (drill-down):** bấm vào thẻ KPI hoặc vào cột / lát của biểu đồ để mở danh sách đúng các bản ghi
    tạo nên con số đó (có cả bản ghi Lost). Bấm đường dẫn phía trên danh sách để quay lại dashboard.

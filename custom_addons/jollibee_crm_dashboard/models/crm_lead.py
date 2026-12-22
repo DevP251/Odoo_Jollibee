@@ -4,6 +4,9 @@ import pytz
 
 from odoo import api, fields, models
 
+# P4: cơ hội Lost đủ số ngày này kể từ ngày đóng thì phải có lịch liên hệ lại
+LOST_FOLLOWUP_DAYS = 7
+
 
 class CrmLead(models.Model):
     _inherit = "crm.lead"
@@ -25,6 +28,33 @@ class CrmLead(models.Model):
         if not self.active:
             return "lost"
         return "open"
+
+    def _jd_with_followup(self):
+        """Bản ghi có activity đang chờ, hoặc đã hoàn thành một activity sau ngày đóng."""
+        done = {}
+        msgs = self.env["mail.message"].sudo().search_read(
+            [("model", "=", "crm.lead"), ("res_id", "in", self.ids), ("mail_activity_type_id", "!=", False)],
+            ["res_id", "date"])
+        for m in msgs:
+            done[m["res_id"]] = max(done.get(m["res_id"], m["date"]), m["date"])
+        return self.filtered(
+            lambda r: r.activity_ids or (r.id in done and done[r.id] >= (r.date_closed or r.write_date)))
+
+    @api.model
+    def _jd_order_link_kpi(self, date_from, date_to, team_id):
+        """P1: đơn bán đã xác nhận có khách hàng và cơ hội, khách trên đơn khớp khách của cơ hội."""
+        domain = [("state", "in", ("sale", "done"))]
+        if date_from:
+            domain.append(("date_order", ">=", self._jd_local_day_to_utc(date_from)))
+        if date_to:
+            domain.append(("date_order", "<", self._jd_local_day_to_utc(date_to, end=True)))
+        if team_id:
+            domain.append(("team_id", "=", int(team_id)))
+        orders = self.env["sale.order"].search(domain)
+        linked = orders.filtered(
+            lambda o: o.partner_id and o.opportunity_id.partner_id
+            and o.opportunity_id.partner_id.commercial_partner_id == o.partner_id.commercial_partner_id)
+        return orders, linked
 
     @api.model
     def get_dashboard_data(self, date_from=False, date_to=False, team_id=False):
@@ -51,11 +81,25 @@ class CrmLead(models.Model):
         def pct(a, b):
             return round(100.0 * a / b, 1) if b else 0.0
 
+        def pct_or_none(a, b):
+            # chưa có bản ghi nào trong phạm vi thì không có tỷ lệ (dashboard hiện "–")
+            return pct(a, b) if b else None
+
         opps = leads.filtered(lambda r: r.type == "opportunity")
         complete = opps.filtered(
             lambda r: r.partner_id and (r.phone or r.email_from) and r.expected_revenue > 0)
         with_activity = open_.filtered(lambda r: r.activity_state)
         overdue = open_.filtered(lambda r: r.activity_state == "overdue")
+
+        # P4: Lost đủ LOST_FOLLOWUP_DAYS ngày kể từ ngày đóng có lịch liên hệ lại
+        cutoff = fields.Datetime.now() - timedelta(days=LOST_FOLLOWUP_DAYS)
+        lost_due = lost.filtered(lambda r: (r.date_closed or r.write_date) <= cutoff)
+        lost_followed = lost_due._jd_with_followup()
+        # P5 (2): Lost có quản lý (nhóm Sales Administrator) trong danh sách theo dõi
+        managers = self.env.ref("sales_team.group_sale_manager").users.partner_id
+        lost_watched = lost.filtered(lambda r: r.message_partner_ids & managers)
+        # P1: đơn bán đã xác nhận liên kết đúng khách hàng và cơ hội
+        orders, orders_linked = self._jd_order_link_kpi(date_from, date_to, team_id)
 
         # funnel: every non-lost lead counted by stage name (teams share stage names)
         funnel = {}
@@ -111,6 +155,15 @@ class CrmLead(models.Model):
                 "follow_pct": pct(len(with_activity), len(open_)),
                 "follow_sub": "%d / %d đang mở, %d quá hạn" % (len(with_activity), len(open_), len(overdue)),
                 "follow_ids": with_activity.ids,
+                "p4_pct": pct_or_none(len(lost_followed), len(lost_due)),
+                "p4_sub": "%d / %d Lost đủ %d ngày" % (len(lost_followed), len(lost_due), LOST_FOLLOWUP_DAYS),
+                "p4_ids": lost_due.ids,
+                "p5b_pct": pct_or_none(len(lost_watched), len(lost)),
+                "p5b_sub": "%d / %d cơ hội Lost" % (len(lost_watched), len(lost)),
+                "p5b_ids": lost.ids,
+                "p1_pct": pct_or_none(len(orders_linked), len(orders)),
+                "p1_sub": "%d / %d đơn đã xác nhận" % (len(orders_linked), len(orders)),
+                "p1_ids": orders.ids,
             },
             "funnel": funnel_rows,
             "by_month": by_month,

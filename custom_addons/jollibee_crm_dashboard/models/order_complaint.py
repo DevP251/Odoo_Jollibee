@@ -62,6 +62,9 @@ class JollibeeOrderComplaint(models.Model):
         resolved = records.filtered(lambda r: r.state == "resolved")
         open_ = records - resolved
         timed = resolved.filtered("resolved_at")
+        # P2: hồ sơ đã giải quyết có đủ mã đơn, nội dung phản ánh và kết quả xử lý
+        complete = resolved.filtered(
+            lambda r: r.order_id and (r.description or "").strip() and (r.resolution or "").strip())
 
         def pct(a, b):
             return round(100.0 * a / b, 1) if b else 0.0
@@ -112,6 +115,9 @@ class JollibeeOrderComplaint(models.Model):
                 "avg_hours": avg_hours(timed),
                 "hours_sub": "Tính trên %d phản ánh đã giải quyết" % len(timed),
                 "hours_ids": timed.ids,
+                "p2_pct": pct(len(complete), len(resolved)) if resolved else None,
+                "p2_sub": "%d / %d hồ sơ Resolved" % (len(complete), len(resolved)),
+                "p2_ids": resolved.ids,
                 "open_count": len(open_),
                 "open_ids": open_.ids,
             },
