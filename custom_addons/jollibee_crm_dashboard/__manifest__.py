@@ -1,10 +1,10 @@
 {
     "name": "Jollibee CRM Dashboard",
-    "version": "17.0.1.1.0",
+    "version": "17.0.1.2.0",
     "summary": "Dashboard báo cáo Lead / Cơ hội, Phản ánh đơn hàng và mẫu in PDF (Module báo cáo)",
     "category": "Sales/CRM",
     "license": "LGPL-3",
-    "depends": ["crm", "sale_management", "jollibee_order_complaint"],
+    "depends": ["crm", "sale_crm", "sale_management", "jollibee_order_complaint"],
     "data": [
         "views/dashboard_views.xml",
         "report/crm_lead_report.xml",
